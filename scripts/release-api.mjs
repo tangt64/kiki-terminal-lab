@@ -50,11 +50,13 @@ async function limitedBody(response, limit = 256 * 1024 * 1024) {
 }
 
 export class ReleaseTarget {
-  constructor({kind, remote, location, token, fetchImpl = fetch, expectedId, allowPublicGitea = false}) {
+  constructor({kind, remote, location, token, gitUsername, fetchImpl = fetch, expectedId, allowPublicGitea = false}) {
     this.kind = kind;
     this.remote = remote;
     this.location = location;
-    this.token = token;
+    this.authorization = `Bearer ${token}`;
+    this.basicAuthorization = kind === 'gitea' && gitUsername
+      ? `Basic ${Buffer.from(`${gitUsername}:${token}`).toString('base64')}` : null;
     this.fetch = fetchImpl;
     this.id = expectedId;
     this.allowPublicGitea = allowPublicGitea;
@@ -68,7 +70,7 @@ export class ReleaseTarget {
     const upload = this.kind === 'github' && url.origin === 'https://uploads.github.com' &&
       url.pathname.startsWith(`${this.repoPath}/releases/`);
     if (url.username || url.password || !(url.origin === this.apiOrigin || upload)) throw new Error('Unexpected authenticated API origin.');
-    const requestHeaders = {Authorization: `Bearer ${this.token}`, Accept: 'application/json',
+    const requestHeaders = {Authorization: this.authorization, Accept: 'application/json',
       'User-Agent': 'kiki-terminal-lab-release', ...headers};
     if (this.kind === 'github') requestHeaders['X-GitHub-Api-Version'] = '2022-11-28';
     if (json !== undefined) requestHeaders['Content-Type'] = 'application/json';
@@ -78,12 +80,20 @@ export class ReleaseTarget {
         response = await this.fetch(url.href, {method, headers: requestHeaders,
           body: json === undefined ? body : JSON.stringify(json), redirect: 'manual', signal: AbortSignal.timeout(120000)});
       } catch { throw new Error(`${this.remote}: ${method} API request failed.`); }
+      // 저장소 조회에서만 Gitea의 기존 Git 자격증명으로 다시 인증합니다.
+      if (method === 'GET' && path === this.repoPath && response.status === 401 && attempt < 3 &&
+          this.basicAuthorization && requestHeaders.Authorization !== this.basicAuthorization) {
+        await response.body?.cancel();
+        requestHeaders.Authorization = this.basicAuthorization;
+        continue;
+      }
       if (!(method === 'GET' && response.status >= 500 && attempt < 3)) break;
       await response.body?.cancel();
       await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
     }
     if (optional && response.status === 404) { await response.body?.cancel(); return null; }
     if (!response.ok) throw new Error(`${this.remote}: ${method} API returned HTTP ${response.status}.`);
+    this.authorization = requestHeaders.Authorization;
     if (response.status === 204) return null;
     return response.json();
   }
@@ -149,7 +159,7 @@ export class ReleaseTarget {
       let response;
       try {
         response = await this.fetch(url.href, {headers: {Accept: 'application/octet-stream',
-          ...(authenticated ? {Authorization: `Bearer ${this.token}`} : {})},
+          ...(authenticated ? {Authorization: this.authorization} : {})},
           redirect: 'manual', signal: AbortSignal.timeout(120000)});
       } catch { throw new Error(`${this.remote}: asset download failed.`); }
       if ([301, 302, 303, 307, 308].includes(response.status)) {

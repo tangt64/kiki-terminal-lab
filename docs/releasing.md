@@ -15,7 +15,7 @@ npm run release:publish
 - 현재 브랜치는 기본 `main`이고 작업 트리는 깨끗해야 합니다. 변경 사항은 먼저 검증하고 커밋합니다.
 - 새 배포는 `package.json`·`package-lock.json`의 버전을 함께 올리고 관련 문서·변경 이력도 갱신합니다. 이미 다른 커밋을 가리키는 버전 태그는 재사용하지 않습니다.
 
-Git Credential Manager에 저장된 기존 로그인 정보를 사용합니다. Gitea의 표준 GCM OAuth 갱신 설정은 이 명령에만 적용하며 전역 Git 설정을 바꾸지 않습니다. 토큰은 메모리에서만 사용하고 소스·명령 인자·Git remote URL·배포 결과 파일에 저장하지 않습니다.
+Git Credential Manager에 저장된 기존 로그인 정보를 사용합니다. Gitea의 표준 GCM OAuth 갱신 설정은 이 명령에만 적용하며 전역 Git 설정을 바꾸지 않습니다. 저장된 Git 자격증명의 Bearer 인증을 Gitea가 거부하면 같은 서버에서만 HTTPS Basic 인증을 확인합니다. 토큰은 메모리에서만 사용하고 소스·명령 인자·Git remote URL·배포 결과 파일에 저장하지 않습니다.
 
 환경변수 인증이 필요한 환경에서는 `RELEASE_GITHUB_TOKEN`, `RELEASE_GITEA_TOKEN`을 사용할 수 있습니다. 사용자명이 다른 경우 `RELEASE_GITHUB_USERNAME`, `RELEASE_GITEA_USERNAME`도 지정합니다. 토큰은 비밀 저장소에서 주입하며 소스·셸 이력·채팅에 직접 입력하지 않습니다. Python을 자동으로 찾지 못하면 `RELEASE_PYTHON`에 실행 파일 경로를 설정합니다.
 

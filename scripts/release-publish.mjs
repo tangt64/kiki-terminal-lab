@@ -216,7 +216,9 @@ This flag accepts an already-public repository; it never changes repository visi
     const pin = previous?.targets.find(target => target.remote === remote);
     if (pin && pin.repository !== location.webUrl) throw new Error('The remote changed since the last successful deployment.');
     const secret = credential(kind, location);
-    const target = new ReleaseTarget({kind, remote, location, token: secret.password, expectedId: pin?.id, allowPublicGitea:kind==='gitea'&&options.allowPublicGitea===true});
+    const target = new ReleaseTarget({kind, remote, location, token: secret.password,
+      gitUsername: secret.fromHelper ? secret.username : undefined,
+      expectedId: pin?.id, allowPublicGitea: kind === 'gitea' && options.allowPublicGitea === true});
     target.credential = secret;
     await target.inspect();
     if (!options.dryRun) saveRefreshedCredential(target);

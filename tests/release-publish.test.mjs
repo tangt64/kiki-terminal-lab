@@ -161,3 +161,38 @@ test('CLI rejects force-like flags, incomplete arguments and reused remote names
     assert.throws(() => parseArguments(args));
   }
 });
+
+test('Gitea retries repository metadata with saved Git credentials and uses the successful authorization for assets', async () => {
+  const product = 'kiki-terminal-lab';
+  const location = parseRemote(`https://gitea.example/example/${product}.git`, 'gitea', product);
+  const expected = `Basic ${Buffer.from('release-user:fixture-password').toString('base64')}`;
+  const requests = [];
+  const target = new ReleaseTarget({kind: 'gitea', remote: 'internal', location,
+    token: 'fixture-password', gitUsername: 'release-user',
+    fetchImpl: async (url, options) => {
+      requests.push({url, authorization: options.headers.Authorization, redirect: options.redirect});
+      if (options.headers.Authorization !== expected) return new Response(null, {status: 401});
+      if (new URL(url).pathname.startsWith('/attachments/')) return new Response('asset');
+      return Response.json({id: 7, full_name: location.fullName, private: true, permissions: {push: true}});
+    }});
+
+  await target.inspect();
+  await target.inspect();
+  assert.equal((await target.download({browser_download_url: `${location.origin}/attachments/fixture`, size: 5})).toString(), 'asset');
+  assert.deepEqual(requests.map(request => request.authorization), ['Bearer fixture-password', expected, expected, expected]);
+  await assert.rejects(target.download({browser_download_url: 'https://other.example/attachments/fixture', size: 5}), /Unexpected Gitea asset URL/);
+  assert.ok(requests.every(request => new URL(request.url).origin === location.origin && request.redirect === 'manual'));
+});
+
+test('Gitea does not try Basic for an explicit release token', async () => {
+  const product = 'kiki-terminal-lab';
+  const location = parseRemote(`https://gitea.example/example/${product}.git`, 'gitea', product);
+  const requests = [];
+  const target = new ReleaseTarget({kind: 'gitea', remote: 'internal', location, token: 'fixture-token',
+    fetchImpl: async (_url, options) => {
+      requests.push(options.headers.Authorization);
+      return new Response(null, {status: 401});
+    }});
+  await assert.rejects(target.inspect(), /HTTP 401/);
+  assert.deepEqual(requests, ['Bearer fixture-token']);
+});
