@@ -83,7 +83,7 @@ class Installer:
         if result.returncode:
             return False
         data = json.loads(result.stdout)[0]
-        labels = data.get("Labels") or data.get("Config", {}).get("Labels") or {}
+        labels = data.get("Labels") or data.get("labels") or data.get("Config", {}).get("Labels") or {}
         if labels.get(self.label) != self.state["id"]:
             raise RuntimeError(f"Refusing to modify an unowned {kind}: {name}")
         return True

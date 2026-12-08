@@ -151,24 +151,19 @@ async function jenkinsPost(settings, pathname, options = {}) {
   });
 }
 
-function getProjectJobName(settings, project = {}) {
-  const resolved = resolveJenkinsSettings(settings);
-  const raw = trimText(project.slug || project.name || project.id || "pipeline")
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/-{2,}/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${resolved.jobPrefix || ""}${raw || "pipeline"}`;
-}
-
 function getProjectJobSegments(settings, project = {}) {
   const resolved = resolveJenkinsSettings(settings);
-  return [...normalizeJenkinsFolder(resolved.defaultFolder), getProjectJobName(settings, project)];
-}
-
-function getNamedJobSegments(settings, project = {}, jobFullName = "") {
-  const explicit = normalizeJenkinsFolder(jobFullName);
-  return explicit.length ? explicit : getProjectJobSegments(settings, project);
+  const folders = normalizeJenkinsFolder(resolved.defaultFolder);
+  if (folders.some((folder) => folder === "." || folder === ".." || folder.includes("\\"))) {
+    throw new Error("Jenkins 기본 폴더 경로가 올바르지 않습니다.");
+  }
+  const ownerId = Number(project.userId);
+  const projectId = Number(project.id);
+  if (!Number.isSafeInteger(ownerId) || ownerId <= 0 || !Number.isSafeInteger(projectId) || projectId <= 0) {
+    throw new Error("Jenkins 작업에 유효한 파이프라인 ID와 소유자 ID가 필요합니다.");
+  }
+  // Slugs are per-user display names. The reserved namespace uses persisted identities.
+  return [...folders, "portal-projects-v2", "u-" + ownerId, "p-" + projectId];
 }
 
 export function getJenkinsProjectJobName(settings, project = {}) {
@@ -386,15 +381,25 @@ async function getJenkinsJson(settings, path) {
   return body && typeof body === "object" ? body : {};
 }
 
-async function resolveJenkinsQueueBuild(settings, queueId = "") {
+async function resolveJenkinsQueueBuild(settings, jobPath, queueId = "") {
   const normalizedQueueId = trimText(queueId);
-  if (!normalizedQueueId || !JENKINS_QUEUE_POLL_ATTEMPTS) return {};
+  if (!/^[0-9]+$/.test(normalizedQueueId) || !JENKINS_QUEUE_POLL_ATTEMPTS) return {};
+  const expectedJobPath = buildUrl(settings.baseUrl, jobPath).pathname.replace(/\/$/, "");
   for (let attempt = 0; attempt < JENKINS_QUEUE_POLL_ATTEMPTS; attempt += 1) {
     if (attempt > 0) await sleep(JENKINS_QUEUE_POLL_INTERVAL_MS);
     try {
       const item = await getJenkinsJson(settings, `/queue/item/${encodeURIComponent(normalizedQueueId)}`);
       const executable = item?.executable && typeof item.executable === "object" ? item.executable : null;
-      if (executable?.number != null || executable?.url) {
+      const taskUrl = trimText(item?.task?.url);
+      const buildNumber = trimText(executable?.number);
+      const executableUrl = trimText(executable?.url);
+      const getPath = (url) => new URL(url, ensureTrailingSlash(settings.baseUrl)).pathname.replace(/\/$/, "");
+      if ((taskUrl && getPath(taskUrl) !== expectedJobPath) ||
+          (executableUrl && (!/^[0-9]+$/.test(buildNumber) || getPath(executableUrl) !== expectedJobPath + "/" + buildNumber)) ||
+          (!taskUrl && !executableUrl)) {
+        return { queueReason: "Jenkins 큐 항목의 파이프라인 소유 경로를 확인할 수 없습니다." };
+      }
+      if (buildNumber && /^[0-9]+$/.test(buildNumber)) {
         return {
           buildNumber: trimText(executable.number),
           buildUrl: trimText(executable.url),
@@ -419,20 +424,24 @@ async function resolveJenkinsQueueBuild(settings, queueId = "") {
 
 export async function getJenkinsPipelineBuildStatus(settings = {}, project = {}, reference = {}) {
   const resolved = resolveJenkinsSettings(settings);
-  const segments = getNamedJobSegments(resolved, project, reference.jobFullName);
+  const segments = getProjectJobSegments(resolved, project);
+  if (trimText(reference.jobFullName) !== segments.join("/")) {
+    throw new Error("현재 파이프라인에 귀속된 Jenkins 작업만 조회할 수 있습니다.");
+  }
+  const jobPath = encodeJenkinsJobPath(segments);
   const queueId = trimText(reference.queueId);
   let buildNumber = trimText(reference.buildNumber);
+  if (buildNumber && !/^[0-9]+$/.test(buildNumber)) throw new Error("Jenkins 빌드 번호가 올바르지 않습니다.");
   let buildUrl = trimText(reference.buildUrl);
   let queueReason = "";
   if (!buildNumber && queueId) {
-    const queuedBuild = await resolveJenkinsQueueBuild(resolved, queueId);
+    const queuedBuild = await resolveJenkinsQueueBuild(resolved, jobPath, queueId);
     if (queuedBuild.queueCancelled) return { status: "cancelled", building: false, queueId, queueReason: queuedBuild.queueReason || "Jenkins 대기 작업이 취소되었습니다.", jobFullName: segments.join("/"), buildNumber: "", buildUrl: queuedBuild.buildUrl || buildUrl };
     buildNumber = trimText(queuedBuild.buildNumber);
     buildUrl = trimText(queuedBuild.buildUrl) || buildUrl;
     queueReason = trimText(queuedBuild.queueReason);
   }
   if (!buildNumber) return { status: "queued", building: false, queueId, queueReason, jobFullName: segments.join("/"), buildNumber: "", buildUrl };
-  const jobPath = encodeJenkinsJobPath(segments);
   const build = await getJenkinsJson(resolved, jobPath + "/" + encodeURIComponent(buildNumber));
   const result = trimText(build?.result).toUpperCase();
   const building = Boolean(build?.building) || !result;
@@ -450,14 +459,20 @@ async function pathExists(settings, path) {
   }
 }
 
-async function ensureJenkinsFolder(settings) {
-  const resolved = resolveJenkinsSettings(settings);
-  const folders = normalizeJenkinsFolder(resolved.defaultFolder);
+async function createJenkinsItem(settings, path, expectedPath, options) {
+  try {
+    await jenkinsPost(settings, path, options);
+  } catch (error) {
+    if (![400, 409].includes(error.status) || !(await pathExists(settings, expectedPath))) throw error;
+  }
+}
+
+async function ensureJenkinsFolders(settings, folders) {
   let currentPath = "";
   for (const folder of folders) {
     const folderPath = `${currentPath}/job/${encodeURIComponent(folder)}`;
     if (!(await pathExists(settings, folderPath))) {
-      await jenkinsPost(settings, `${currentPath || ""}/createItem`, {
+      await createJenkinsItem(settings, `${currentPath || ""}/createItem`, folderPath, {
         searchParams: {
           name: folder,
           mode: "com.cloudbees.hudson.plugins.folder.Folder",
@@ -514,7 +529,7 @@ export async function ensureJenkinsPipelineJob(settings = {}, project = {}) {
   const folderPath = encodeJenkinsJobPath(folderSegments);
   const jobPath = encodeJenkinsJobPath(segments);
   if (resolved.autoCreateJobs) {
-    await ensureJenkinsFolder(resolved);
+    await ensureJenkinsFolders(resolved, folderSegments);
   }
   if (await pathExists(resolved, jobPath)) {
     if (resolved.autoCreateJobs) {
@@ -525,19 +540,19 @@ export async function ensureJenkinsPipelineJob(settings = {}, project = {}) {
       });
     }
     const info = await getJenkinsJson(resolved, jobPath);
-    return { created: false, updated: Boolean(resolved.autoCreateJobs), jobName, fullName: trimText(info.fullName) || segments.join("/"), url: trimText(info.url), path: jobPath };
+    return { created: false, updated: Boolean(resolved.autoCreateJobs), jobName, fullName: segments.join("/"), url: trimText(info.url), path: jobPath };
   }
   if (!resolved.autoCreateJobs) {
     throw new Error(`Jenkins Job이 없습니다: ${segments.join("/")}`);
   }
-  await jenkinsPost(resolved, `${folderPath}/createItem`, {
+  await createJenkinsItem(resolved, `${folderPath}/createItem`, jobPath, {
     searchParams: { name: jobName },
     headers: { "Content-Type": "application/xml" },
     body: buildPipelineConfigXml(project),
     skipBody: true,
   });
   const info = await getJenkinsJson(resolved, jobPath);
-  return { created: true, jobName, fullName: trimText(info.fullName) || segments.join("/"), url: trimText(info.url), path: jobPath };
+  return { created: true, jobName, fullName: segments.join("/"), url: trimText(info.url), path: jobPath };
 }
 
 export async function triggerJenkinsPipelineBuild(settings = {}, project = {}, runInput = {}) {
@@ -559,7 +574,7 @@ export async function triggerJenkinsPipelineBuild(settings = {}, project = {}, r
   const queueUrl = trimText(response.headers.get("location"));
   const queueIdMatch = queueUrl.match(/\/queue\/item\/(\d+)\/?$/);
   const queueId = queueIdMatch ? queueIdMatch[1] : "";
-  const queuedBuild = await resolveJenkinsQueueBuild(resolved, queueId);
+  const queuedBuild = await resolveJenkinsQueueBuild(resolved, jobPath, queueId);
   return {
     ok: true,
     jobFullName: segments.join("/"),

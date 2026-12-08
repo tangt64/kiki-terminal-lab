@@ -24,7 +24,6 @@ COPY --chown=node:node package.json LICENSE NOTICE.md AUTHORS.md ./
 COPY --chown=node:node server ./server
 COPY --chown=node:node platform/server ./platform/server
 COPY --chown=node:node platform/shared ./platform/shared
-COPY --chown=node:node platform/client/src/lab-exam-examples.js ./platform/client/src/lab-exam-examples.js
 COPY --chown=node:node platform/scripts ./platform/scripts
 COPY --chown=node:node platform/heat-templates ./platform/heat-templates
 COPY --from=kubectl-runtime /bin/kubectl /usr/local/bin/kubectl

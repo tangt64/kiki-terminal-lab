@@ -1,3 +1,4 @@
+import { buildWindowsCloudInit, configuredWindowsCloudImage } from "./windows-cloud-init.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1162,6 +1163,7 @@ export async function createOpenstackServerDirect({ projectName = "", name = "",
   const serverName=String(name||"").trim(), image=String(imageRef||"").trim(), flavor=String(flavorRef||"").trim(), network=String(networkId||"").trim();
   if(!serverName||!image||!flavor||!network) throw new Error("인스턴스 이름, 이미지, Flavor, 네트워크가 필요합니다.");
   if (!["image", "iso"].includes(bootSource)) throw isoError("지원하지 않는 부팅 방식입니다.");
+  const windowsImage = bootSource === "image" ? configuredWindowsCloudImage(image) : null;
   if(HEAT_DRIVER==="mock") return {id:`mock-server-${Date.now()}`,name:serverName,status:"BUILD"};
   const context=await getProjectResourceContext(projectName);
   if(!context.computeEndpoint) throw new Error("Nova endpoint를 확인할 수 없습니다.");
@@ -1170,6 +1172,9 @@ export async function createOpenstackServerDirect({ projectName = "", name = "",
   const imageId=await resolveOpenstackImageId({imageEndpoint,token:context.token,imageRef:image});
   const flavorId=isOpenstackUuidValue(flavor)?flavor:await resolveFlavorRefByName({computeEndpoint:context.computeEndpoint,token:context.token,flavorName:flavor});
   if(!imageId) throw new Error("선택한 이미지를 찾을 수 없습니다."); if(!flavorId) throw new Error("선택한 Flavor를 찾을 수 없습니다.");
+  if (windowsImage && imageId.toLowerCase() !== windowsImage.id) {
+    throw isoError("등록된 Windows 배포 이미지 UUID와 일치하지 않습니다.", 409);
+  }
   if (bootSource === "iso") {
     const iso = await openstackFetch(`${imageEndpoint.replace(/\/v2$/i, "")}/v2/images/${imageId}`, { method: "GET", token: context.token });
     const { api } = await isoProjectApi(projectName);
@@ -1177,7 +1182,11 @@ export async function createOpenstackServerDirect({ projectName = "", name = "",
   }
   const server={name:serverName,flavorRef:flavorId,networks:[{uuid:network}],metadata:{terminal_lab_managed:"true",terminal_lab_user_id:String(ownerUserId||"")}};
   const username=String(loginUsername||"").trim(),password=String(loginPassword||"");
-  if(username&&password){const cloudConfig=["#cloud-config","users:","  - default","  - name: "+JSON.stringify(username),"    groups: [sudo]","    shell: /bin/bash","    sudo: ALL=(ALL) NOPASSWD:ALL","    lock_passwd: false","ssh_pwauth: true","chpasswd:","  expire: false","  users:","    - name: "+JSON.stringify(username),"      password: "+JSON.stringify(password),"      type: text",""].join("\n");server.user_data=Buffer.from(cloudConfig,"utf8").toString("base64");}
+  if (windowsImage) {
+    const script = buildWindowsCloudInit({ username, password, gatewayIp: windowsImage.gatewayIp });
+    server.config_drive = true;
+    server.user_data = Buffer.from(script, "utf8").toString("base64");
+  } else if(username&&password){const cloudConfig=["#cloud-config","users:","  - default","  - name: "+JSON.stringify(username),"    groups: [sudo]","    shell: /bin/bash","    sudo: ALL=(ALL) NOPASSWD:ALL","    lock_passwd: false","ssh_pwauth: true","chpasswd:","  expire: false","  users:","    - name: "+JSON.stringify(username),"      password: "+JSON.stringify(password),"      type: text",""].join("\n");server.user_data=Buffer.from(cloudConfig,"utf8").toString("base64");}
 
   const groups=(Array.isArray(securityGroupNames)?securityGroupNames:[]).map((item)=>String(item||"").trim()).filter(Boolean); if(groups.length) server.security_groups=groups.map((groupName)=>({name:groupName}));
   if(Number(bootVolumeSizeGb)>0){server.block_device_mapping_v2=[{boot_index:0,uuid:imageId,source_type:"image",destination_type:"volume",volume_size:Math.max(1,Number(bootVolumeSizeGb)),delete_on_termination:true}];} else server.imageRef=imageId;

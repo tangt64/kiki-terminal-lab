@@ -1,3 +1,4 @@
+import { configuredWindowsCloudImage, createWindowsCloudCredentials } from "./windows-cloud-init.js";
 import { PRODUCT_ID } from "../shared/product.js";
 import { installEducationBoundary, isEducationWebSocketPath } from "../shared/community-profile.js";
 import { ADMIN_PERMISSIONS, requiredAdminPermission, canManageAccount, hasAdminPermission, isFullAdministrator } from "../shared/admin-permissions.js";
@@ -33,7 +34,7 @@ import { buildSshHostKeyOptions, isSshKnownHostsSink, normalizeSshKnownHostsScop
 import { createJenkinsCredential, deleteJenkinsCredential, ensureJenkinsPipelineJob, getJenkinsPipelineBuildStatus, isJenkinsConfigured, testJenkinsConnection, triggerJenkinsPipelineBuild } from "./jenkins-service.js";
 import { buildAdminCreatedUserMail, buildAdminTestMail, buildCustomLabPaymentFailedMail, buildCustomLabPaymentPaidMail, buildCustomLabQuotedMail, buildCustomLabRejectedMail, buildInviteCreatedMail, buildSignupApprovedMail, buildSignupWelcomeCouponMail, buildSignupPendingMail, listMailTemplateCatalog, renderMailTemplateString } from "./mail-templates.js";
 import { MAIL_CAMPAIGN_MAX_RECIPIENTS, mergeMailCampaignRecipients, parseMailRecipientCsv } from "./mail-campaigns.js";
-import { LLM_ADMIN_TEST_MAX_TOKENS, LLM_MAX_TOKENS, LLM_REQUEST_CONTEXT_ENABLED, LLM_SYSTEM_PROMPT_ENABLED, buildWebSearchSummaryPrompt, buildLlmRequestContext, extractLlmParts, normalizeLlmProvider, probeLlmStatus, requestLlmChat, requestLlmChatStream, resolveLlmConnectionSettings, searchWebForLlm, shouldFallbackToWebSearch, shouldUseWebSearchForQuestion } from "./llm-service.js";
+import { LLM_ADMIN_TEST_MAX_TOKENS, LLM_MAX_TOKENS, LLM_REQUEST_CONTEXT_ENABLED, LLM_SYSTEM_PROMPT_ENABLED, buildWebSearchSummaryPrompt, buildLlmRequestContext, extractLlmParts, normalizeLlmProvider, probeLlmStatus, requestLlmChat, requestLlmChatStream, resolveLlmConnectionSettings, resolveLlmTestConnection, searchWebForLlm, shouldFallbackToWebSearch, shouldUseWebSearchForQuestion } from "./llm-service.js";
 import { formatAllowedPublicRoutePorts, isAllowedPublicRoutePort, normalizePublicRouteProtocol, parseAllowedPublicRoutePorts } from "./public-route-policy.js";
 import { buildLabQuotaCircuitBreakerMessage, evaluateLabQuotaCircuitBreaker, normalizeLabQuotaCircuitBreakerThreshold } from "./quota-circuit-breaker.js";
 
@@ -4916,7 +4917,8 @@ app.post("/api/auth/signup", signupRateLimiter, async (req, res) => {
   }) : buildSignupPendingMail({
     name: name.trim(),
     username: username.trim(),
-    signupReason: normalizedSignupReason,    welcomeCouponCode: welcomeCoupon?.code || "",
+    signupReason: normalizedSignupReason,
+    welcomeCouponCode: welcomeCoupon?.code || "",
     welcomeCouponBenefitLabel: welcomeCoupon ? renderCouponBenefitLabel(welcomeCoupon.discountType, welcomeCoupon.discountValue) : ""
   });
   await sendMailNotification({
@@ -8055,6 +8057,11 @@ function decryptCloudConsoleCredential(value) {
 }
 async function createCloudConsoleServerWithCredentials(options = {}) {
   if (options.bootSource === "iso") return createOpenstackServerDirect(options);
+  if (configuredWindowsCloudImage(options.imageRef)) {
+    const accessCredentials = createWindowsCloudCredentials();
+    const server = await createOpenstackServerDirect({ ...options, loginUsername: accessCredentials.username, loginPassword: accessCredentials.password });
+    return { ...server, guestAccess: "rdp", accessCredentials };
+  }
   const accessCredentials = generateCloudConsoleCredentials();
   const sshGroup = await ensureCloudConsoleSshSecurityGroup({
     projectName: options.projectName
@@ -8111,7 +8118,7 @@ async function finalizeCloudConsoleResult({
     storedResult.credentialUsername = accessCredentials.username;
     storedResult.credentialSecret = encryptCloudConsoleCredential(accessCredentials.password);
   }
-  if ((action.operation === "POST /api/cloud-console/instances" || action.operation.endsWith("/complete-iso-install")) && result?.installation?.stage !== "installing" && platformStatus.externalSshRoutesEnabled !== false) {
+  if ((action.operation === "POST /api/cloud-console/instances" || action.operation.endsWith("/complete-iso-install")) && result?.guestAccess !== "rdp" && result?.installation?.stage !== "installing" && platformStatus.externalSshRoutesEnabled !== false) {
     const [externalSshPort] = await runtimeWithExternalPortLock(() => allocateExternalSshPorts(1, null, {
       excludeCloudConsoleActionId: action.id
     }));
@@ -16075,6 +16082,10 @@ app.put("/api/admin/platform-status", requireAdmin, async (req, res) => {
   const llmApiKeyClearRequested = Boolean(req.body?.llmApiKeyClearRequested);
   const llmApiKeyInput = String(req.body?.llmApiKey || "").trim();
   const llmApiKey = llmApiKeyClearRequested ? "" : hasLlmApiKeyField && llmApiKeyInput ? llmApiKeyInput : String(currentPlatformStatus?.llmApiKey || "").trim();
+  if (llmApiKey) {
+    const connection = resolveLlmTestConnection(currentPlatformStatus, { llmProvider, llmApiUrl, llmApiKey });
+    if (connection.error) return res.status(400).json({ message: connection.error });
+  }
   const llmSystemPrompt = String(req.body?.llmSystemPrompt || "").trim();
   const llmEnabled = req.body?.llmEnabled !== false;
   const llmDailyQuotaEnabled = req.body?.llmDailyQuotaEnabled !== false;
@@ -16769,16 +16780,12 @@ app.post("/api/admin/service-validation/openstack-lifecycle-test", requireAdmin,
 app.post("/api/admin/llm/test", requireAdmin, async (req, res) => {
   const settings = await runtimeGetPlatformStatus();
   const draftSettings = buildDraftLlmTestSettings(settings, req.body?.settings);
-  const llmConnection = resolveLlmConnectionSettings(draftSettings);
-  if (!llmConnection.apiUrl) {
-    res.status(400).json({
-      message: "LLM 연결 정보를 먼저 저장해 주세요."
-    });
-    return;
-  }
+  const llmConnection = resolveLlmTestConnection(settings, draftSettings);
+  if (llmConnection.error) return res.status(400).json({ message: llmConnection.error });
   const question = String(req.body?.question || "연결 테스트").trim();
   try {
     const payload = await requestLlmChat({
+      redirect: "error",
       provider: llmConnection.provider,
       apiUrl: llmConnection.apiUrl,
       model: llmConnection.model,

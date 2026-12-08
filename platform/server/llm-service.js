@@ -322,6 +322,27 @@ export function resolveLlmConnectionSettings(settings = null) {
   return { provider, apiUrl, model, apiKey };
 }
 
+export function resolveLlmTestConnection(savedSettings, draftSettings) {
+  const saved = resolveLlmConnectionSettings(savedSettings);
+  const draft = resolveLlmConnectionSettings(draftSettings);
+  const normalizeTarget = (value) => {
+    try {
+      const url = new URL(value);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
+      url.hash = "";
+      return url.href;
+    } catch {
+      return "";
+    }
+  };
+  const target = normalizeTarget(draft.apiUrl);
+  if (!target) return { error: "유효한 HTTP 또는 HTTPS LLM 테스트 주소를 입력해 주세요." };
+  if (draft.apiKey && draft.apiKey === saved.apiKey && target !== normalizeTarget(saved.apiUrl)) {
+    return { error: "다른 주소를 테스트하려면 해당 서비스의 새 키를 입력하거나 저장 키 없이 테스트해 주세요." };
+  }
+  return { ...draft, apiUrl: target };
+}
+
 function resolveLlmThinkingMode(settings) {
   const normalized = String(settings?.llmThinkingMode || "").trim().toLowerCase();
   if (["enabled", "on", "true", "think"].includes(normalized)) return "enabled";
@@ -440,7 +461,7 @@ export function buildLlmRequestContext(user, activeLab, selectedCourse) {
   };
 }
 
-export async function requestLlmChat({ provider = "custom", apiUrl, model = "model", apiKey = "", systemPrompt = "", question, history = null, context = null, timeoutMs = LLM_API_TIMEOUT_MS, maxTokens = LLM_MAX_TOKENS, extraBody = null, signal = null }) {
+export async function requestLlmChat({ provider = "custom", apiUrl, model = "model", apiKey = "", systemPrompt = "", question, history = null, context = null, timeoutMs = LLM_API_TIMEOUT_MS, maxTokens = LLM_MAX_TOKENS, extraBody = null, signal = null, redirect = "follow" }) {
   const normalizedApiUrl = String(apiUrl || "").trim();
   if (!normalizedApiUrl) {
     throw new Error("LLM API URL이 설정되지 않았습니다.");
@@ -486,6 +507,7 @@ export async function requestLlmChat({ provider = "custom", apiUrl, model = "mod
     },
     body: JSON.stringify(requestBody),
     signal,
+    redirect,
   }, timeoutMs);
 
   const payload = await readJsonSafely(response);
