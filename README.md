@@ -1,7 +1,7 @@
 # KIKI OS TERMINAL-LAB Community 버전 동기화 안내(20261209)
 
 운영하고 있는 버전과, 커뮤니티 버전을 별도로 운영하다보니 버전 관리에 어려움이 많습니다. 그래서, 그냥 메인 코드와 그대로 맞추어서 진행하려고 합니다.
-현재, 버전은 v2.0으로 변경하고 릴리즈 준비중인 v3.0이 완성이 되면 바로 커뮤니티 버전에도 그대로 적용하도록 하겠습니다.
+v2.0으로 버전을 맞추고, v3.0이 완성되면 커뮤니티 버전에도 반영할 예정입니다. **v3.0에서는 기존 React 프런트엔드를 유지하고 포털 백엔드를 Node.js에서 Go로 전환할 예정입니다.**
 
 커뮤니티에서는 v1.0릴리즈는 따로 없습니다. 또한, Rocky 9 기반으로 **kolla-ansible + Terminal LAB 자동 설치관리자 제작중**에 있습니다.
 
@@ -51,6 +51,16 @@
 기존 오픈스택은 Python으로 구성이 되어 있어서 병렬처리 및 빠른 프로세스 관리 및 구성이 어려워서 OSP TO GO-OSP(가칭)으로 API 및 서버 마이그레이션 진행중 입니다.
 
 **0.2.2에서 제한된 관리자 권한 상승을 제거 및 교육 진입점·커리큘럼 데이터·기존 내부망 기본값을 정리했습니다. 검증 내용과 공개 전 남은 작업은 [공개·운영 전 정리 항목](docs/development.md#공개운영-전-정리-항목)을 참조하세요. 실제 Linux 설치·복원과 운영 인프라 연결은 별도 검증 대상이며, GitHub와 Gitea 커뮤니티 저장소는 모두 공개합니다.**
+
+## 인프라와 소프트웨어 구성
+
+두 구성도는 **Community 0.5.0 Preview** 기준입니다. 포털은 기존 OpenStack에 연결하며, Heat는 템플릿 배포 시, Cinder는 블록 스토리지 사용 시 연동합니다. 첫 그림은 사용자 접속 경로와 스위치·논리망을 보여줍니다. 두 번째 그림은 사용자 화면부터 OpenStack 연동과 컨테이너 실행 환경까지 계층별 도구를 보여줍니다.
+
+![포털 요청 흐름과 OpenStack 노드·스위치·논리망 배치](docs/images/kikios-infrastructure-0.5.0-preview.png)
+
+![KIKIOS Community 소프트웨어 스택의 여섯 계층과 주요 도구](docs/images/kikios-software-stack-0.5.0-preview.png)
+
+[인프라 구성도 확대](docs/images/kikios-infrastructure-0.5.0-preview.svg) · [소프트웨어 구성도 확대](docs/images/kikios-software-stack-0.5.0-preview.svg)
 
 ## 포함 기능
 
@@ -143,6 +153,8 @@ KIKI OS TERMINAL-LAB Community 0.3.2의 실제 UI를 노란색 KIKI 마스코트
 ![데모 계정의 승인 상태와 권한을 표시한 관리자 사용자 관리 화면](docs/screenshots/04-admin-users.png)
 
 ## 설치
+
+설치 전 준비 소프트웨어와 구성도, OS 포함 배포 방식은 [설치 소프트웨어·아키텍처·OS 배포 검토](docs/deployment-requirements-architecture.md)를 참고하세요.
 
 전체 절차와 조건은 [설치 방법·환경 조건·서버 사양](docs/installation.md)에 정리되어 있습니다. 다음 사양은 앱과 전용 DB를 함께 실행할 때의 **초기 계획 기준이며 부하 시험으로 보장한 최소 사양은 아닙니다.** OpenStack VM 실행 자원은 별도입니다.
 
