@@ -1,29 +1,56 @@
+# KIKI OS TERMINAL-LAB Community 버전 동기화 안내(20261209)
+
+운영하고 있는 버전과, 커뮤니티 버전을 별도로 운영하다보니 버전 관리에 어려움이 많습니다. 그래서, 그냥 메인 코드와 그대로 맞추어서 진행하려고 합니다.
+현재, 버전은 v2.0으로 변경하고 릴리즈 준비중인 v3.0이 완성이 되면 바로 커뮤니티 버전에도 그대로 적용하도록 하겠습니다.
+
+커뮤니티에서는 v1.0릴리즈는 따로 없습니다. 또한, Rocky 9 기반으로 **kolla-ansible + Terminal LAB 자동 설치관리자 제작중**에 있습니다.
+
 # KIKI OS TERMINAL-LAB Community 0.5.0
 
 <img src="platform/client/public/brand/kikios-kiki-wordmark-v1.png" width="360" height="120" alt="노란색 KIKI 박스 마스코트와 KIKI · 키키 로고" />
 
-제품 브랜드는 **KIKI OS TERMINAL-LAB · Community Edition**입니다. KIKI-OS의 노란색 박스 마스코트를 사용합니다. 위 이미지는 원본 KIKI · 키키 로고이며, UI용 아이콘은 기존 벡터 원본에서 마스코트 도형을 그대로 분리했습니다. 로그인·사용자 포털·관리자 콘솔에서 `KIKIOS`와 `TERMINAL-LAB`을 함께 표시하며, 파비콘과 관리자 미리보기에도 같은 마스코트 아이콘을 사용합니다. 로고 출처와 별도 라이선스는 [브랜드 고지](platform/client/public/brand/ORIGIN.md)를 참조하세요.
+[![소스 코드 라이선스 MIT](https://img.shields.io/badge/License-MIT-287A45)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-417E38?logo=node.js&logoColor=white)](package.json)
+[![React](https://img.shields.io/badge/React-087EA4?logo=react&logoColor=white)](package.json)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](vite.config.js)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-416A93?logo=postgresql&logoColor=white)](docs/installation.md)
+[![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](installer/README.md)
+[![Podman](https://img.shields.io/badge/Podman-892CA0?logo=podman&logoColor=white)](installer/README.md)
+[![Docker](https://img.shields.io/badge/Docker-086DD7?logo=docker&logoColor=white)](installer/README.md)
+[![OpenStack](https://img.shields.io/badge/OpenStack-C92330?logo=openstack&logoColor=white)](docs/installation.md)
+
+제품 브랜드는 **KIKI OS TERMINAL-LAB · Community Edition**입니다. KIKI-OS의 노란색 박스 마스코트를 사용합니다. 
+
+위 이미지는 원본 KIKI · 키키 로고이며, UI용 아이콘은 기존 벡터 원본에서 마스코트 도형을 그대로 분리했습니다. **로그인·사용자 포털·관리자 콘솔**에서 `KIKIOS`와 `TERMINAL-LAB`을 함께 표시하며, 파비콘과 관리자 미리보기에도 같은 마스코트 아이콘을 사용합니다. 
+
+로고 출처와 별도 라이선스는 [브랜드 고지](platform/client/public/brand/ORIGIN.md)를 참조하세요.
 
 0.3.0부터 저장소·패키지·배포 파일은 `kiki-terminal-lab` 이름을 사용합니다. 기존 Terminal Lab Community 0.2.x 설치의 상태 경로와 볼륨·키는 유지하며, [이름 전환 절차](docs/installation.md#02x-community에서-kiki-030으로-이름-전환)로 업데이트합니다.
 
-Maintained by **Choi Gook Hyun ([tangt64](https://github.com/tangt64))** · 문의: [tang@dustbox.kr](mailto:tang@dustbox.kr) · MIT
+## 개발자, 그리고 개발환경 소개
 
-Self-hosted OpenStack portal for general users and administrators, with SSO, OTP, community posts and infrastructure management. Education features and Lab Board are excluded.
+현재 개발은 **최국현(Choi Gook Hyun), ([tangt64](https://github.com/tangt64))** 진행하고 있습니다. 별도의 연락이 필요하신 경우  문의: [tang@dustbox.kr](mailto:tang@dustbox.kr)으로 연락 주시면 됩니다. 라이선스는 MIT를 따릅니다.
 
-예제 운영 사이트: [터미널랩](https://www.terminal-lab.kr/). 원본 Terminal Lab 서비스의 참고 화면이며, Community 배포본에서는 교육 기능과 Lab Board를 제외합니다.
+터미널랩은 실 오픈스택 클러스터에서 구성 및 운영이 되며, 실제 운영에 문제가 없다고 판단이 되면 소스코드를 커뮤니티 버전으로 전환해서 릴리즈하고 있습니다.
 
-이 버전은 **배포 준비본(Preview)**입니다. 소스·API·브라우저 테스트를 수행했으며, 실제 Linux 컨테이너 설치·복원과 운영 인프라 연결은 별도 검증이 필요합니다.
-
-기존 Terminal Lab에서 교육 기능을 제외하고 일반 사용자·관리자 기능을 분리한 독립 설치형 배포본입니다. 일반 사용자·관리자 기능은 원본 UI·API를 기반으로 유지합니다. 이 디렉터리 전체를 별도 Git 저장소의 루트로 사용할 수 있습니다. 기존 Terminal Lab의 소스·DB·설정·배포 스크립트는 참조하지 않습니다.
+예제 운영 사이트: [터미널랩](https://www.terminal-lab.kr/). 원본 Terminal Lab 서비스의 참고 화면이며, **Community 배포본에서는 교육 기능(랩실)**은 제외 및 제거가 되었습니다.
 
 ## 사용 환경과 개발 상태
 
 - **Linux 배포판:** Podman 또는 Docker로 Linux 컨테이너를 정상 실행할 수 있으면 사용 가능합니다. Python과 선택한 엔진의 네트워크·볼륨·사용자 권한 조건도 충족해야 합니다. 특정 배포판으로 제한하지 않으며, 모든 배포판의 설치 검증을 완료한 상태는 아닙니다.
-- **CPU:** 현재 x86 계열의 **64비트 x86_64/amd64만 지원 대상**입니다. 32비트 x86과 ARM64는 현재 지원하지 않습니다.
-- **기반 인프라:** 현재 OpenStack 기반으로 사용할 수 있으며, 기존 OpenStack의 인증·컴퓨트·이미지·네트워크 API에 연결합니다. 사용 기능별로 필요한 서비스가 있어야 합니다.
-- **개발 중:** 현재 **OpenStack과 호환되는 경량 플랫폼을 구성 중**입니다. 해당 플랫폼 연동은 준비 단계이며, 기본적인 기능검증 및 구현이 되면 릴리즈할 예정입니다.
 
-0.2.2에서 제한 관리자 권한 상승을 차단하고, 교육 진입점·커리큘럼 데이터·기존 내부망 기본값을 정리했습니다. 검증 내용과 공개 전 남은 작업은 [공개·운영 전 정리 항목](docs/development.md#공개운영-전-정리-항목)을 참조하세요. 실제 Linux 설치·복원과 운영 인프라 연결은 별도 검증 대상이며, GitHub와 Gitea 커뮤니티 저장소는 모두 공개합니다.
+가급적이면 Docker대신 Podman 기반으로 kolla-ansible 구성 및 운영을 매우 강하게 권장합니다.
+
+- **CPU:** 현재 x86 계열의 **64비트 x86_64/amd64만 지원 대상**입니다. 32비트 x86과 ARM64는 현재 지원하지 않습니다. 구현 Xeon CPU에서 사용이 가능하도록 코드는 작성이 되어 있습니다.
+다만, AI 서비스를 사용하시는 경우 인텔기준 Xeon v3 이상의 CPU 사용을 권장합니다.
+
+- **기반 인프라:** RPM/DEB/IMAGE 형태의 오픈스택 시스템에서 사용이 가능합니다. 하지만, 기존에 사용하던 CLI 및 Horizon, Skyline은 아직 그대로 유지를 권장합니다. 추후 버전(아마도 v4)에서는 Horizon/CLI의 모든 기능을 흡수할 예정입니다.
+
+- **개발 중인 오픈스택 호환 플랫폼:** 현재 **OpenStack과 호환되는 경량 플랫폼을 구성 및 개발 중**입니다. 해당 플랫폼 연동은 준비 단계이며, 기본적인 기능검증 및 구현이 되면 릴리즈할 예정입니다. 
+
+기존 오픈스택은 Python으로 구성이 되어 있어서 병렬처리 및 빠른 프로세스 관리 및 구성이 어려워서 OSP TO GO-OSP(가칭)으로 API 및 서버 마이그레이션 진행중 입니다.
+
+**0.2.2에서 제한된 관리자 권한 상승을 제거 및 교육 진입점·커리큘럼 데이터·기존 내부망 기본값을 정리했습니다. 검증 내용과 공개 전 남은 작업은 [공개·운영 전 정리 항목](docs/development.md#공개운영-전-정리-항목)을 참조하세요. 실제 Linux 설치·복원과 운영 인프라 연결은 별도 검증 대상이며, GitHub와 Gitea 커뮤니티 저장소는 모두 공개합니다.**
 
 ## 포함 기능
 
