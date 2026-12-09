@@ -54,13 +54,13 @@ v2.0으로 버전을 맞추고, v3.0이 완성되면 커뮤니티 버전에도 �
 
 ## 인프라와 소프트웨어 구성
 
-두 구성도는 **Community 0.5.0 Preview** 기준입니다. 포털은 기존 OpenStack에 연결하며, Heat는 템플릿 배포 시, Cinder는 블록 스토리지 사용 시 연동합니다. 첫 그림은 사용자 접속 경로와 스위치·논리망을 보여줍니다. 두 번째 그림은 사용자 화면부터 OpenStack 연동과 컨테이너 실행 환경까지 계층별 도구를 보여줍니다.
+두 구성도는 **KIKIOS TERMINAL-LAB Community 2.0** 기준입니다. 포털은 기존 OpenStack에 연결하며, Heat는 템플릿 배포 시, Cinder는 블록 스토리지 사용 시 연동합니다. 첫 그림은 사용자 접속 경로와 스위치·논리망을 보여줍니다. 두 번째 그림은 사용자 화면부터 OpenStack 연동과 컨테이너 실행 환경까지 계층별 도구를 보여줍니다.
 
-![포털 요청 흐름과 OpenStack 노드·스위치·논리망 배치](docs/images/kikios-infrastructure-0.5.0-preview.png)
+![포털 요청 흐름과 OpenStack 노드·스위치·논리망 배치](docs/images/kikios-infrastructure-2.0.png)
 
-![KIKIOS Community 소프트웨어 스택의 여섯 계층과 주요 도구](docs/images/kikios-software-stack-0.5.0-preview.png)
+![KIKIOS Community 소프트웨어 스택의 여섯 계층과 주요 도구](docs/images/kikios-software-stack-2.0.png)
 
-[인프라 구성도 확대](docs/images/kikios-infrastructure-0.5.0-preview.svg) · [소프트웨어 구성도 확대](docs/images/kikios-software-stack-0.5.0-preview.svg)
+[인프라 구성도 확대](docs/images/kikios-infrastructure-2.0.svg) · [소프트웨어 구성도 확대](docs/images/kikios-software-stack-2.0.svg)
 
 ## 포함 기능
 

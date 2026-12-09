@@ -57,9 +57,9 @@ SSO·OTP·게시판·관리자 기능은 유지합니다. 모든 선택 OpenStac
 
 ## 3. 구성도
 
-![포털 요청 흐름과 물리 네트워크 역할 구성도](images/kikios-infrastructure-0.5.0-preview.png)
+![포털 요청 흐름과 물리 네트워크 역할 구성도](images/kikios-infrastructure-2.0.png)
 
-[SVG 원본](images/kikios-infrastructure-0.5.0-preview.svg)은 확대·인쇄할 수 있습니다. 상단은 요청/세션 흐름, 하단은 물리 연결 역할입니다. 선이 연결되었다고 모든 VLAN 사이의 통신이 허용되는 것은 아닙니다. OpenStack 서비스 역할을 표현한 것으로 특정 노드 수·HA 구성·Neutron 백엔드를 확정하는 그림이 아닙니다.
+[SVG 원본](images/kikios-infrastructure-2.0.svg)은 확대·인쇄할 수 있습니다. 상단은 요청/세션 흐름, 하단은 물리 연결 역할입니다. 선이 연결되었다고 모든 VLAN 사이의 통신이 허용되는 것은 아닙니다. OpenStack 서비스 역할을 표현한 것으로 특정 노드 수·HA 구성·Neutron 백엔드를 확정하는 그림이 아닙니다.
 
 ### 네트워크 분리
 

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1100" viewBox="0 0 1280 1100" role="img" aria-labelledby="title desc"><title id="title">KIKI OS TERMINAL-LAB Community deployment architecture</title><desc id="desc">Conceptual design: browser through TLS proxy to portal and private PostgreSQL; portal reaches OpenStack APIs and VM sessions. A separate physical view shows firewall, managed switches and management, overlay, storage and provider network roles.</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#ffce26"/></marker></defs><rect width="1280" height="1100" fill="#07182e"/><style>text{font-family:'Malgun Gothic','Noto Sans CJK KR',Arial,sans-serif;fill:#edf3f9} .small{font-size:14px}.body{font-size:16px}.label{font-size:18px;font-weight:700}.muted{fill:#52697b}</style>
+<rect x="32" y="25" width="1216" height="75" rx="14" fill="#07182e" stroke="#07182e"/>
+<rect x="35" y="33" width="7" height="62" rx="3" fill="#ffce26"/><text x="56" y="54" class="label" style="fill:#ffce26">KIKIOS  /  TERMINAL-LAB COMMUNITY</text>
+<text x="56" y="95" style="fill:white;font-size:34px;font-weight:700">인프라 아키텍처</text>
+<text x="963" y="65" class="body" style="fill:#e5effb">2.0 기준</text><text x="963" y="89" class="small" style="fill:#e5effb">OpenStack  /  x86_64</text>
+<rect x="32" y="122" width="1216" height="390" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="55" y="155" class="label" style="fill:#ffce26">01  요청·관리 세션 흐름</text>
+<text x="55" y="180" class="small">실제 IP·VLAN·노드 수를 확정한 운영 구성도가 아닙니다.</text>
+<rect x="55" y="210" width="180" height="90" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="73" y="239" class="label">사용자 브라우저</text>
+<text x="73" y="265" class="small">로그인 · 일반 사용자</text>
+<text x="73" y="288" class="small">관리자 콘솔</text>
+<rect x="280" y="210" width="205" height="90" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="298" y="239" class="label">TLS 역방향 프록시</text>
+<text x="298" y="265" class="small">HTTPS / WebSocket</text>
+<text x="298" y="288" class="small">동일 호스트 기본 구성</text>
+<rect x="530" y="210" width="290" height="90" rx="14" fill="#ffcf30" stroke="#34485b"/>
+<text x="548" y="239" style="fill:#081e32" class="label">Community 포털</text>
+<text x="548" y="265" style="fill:#081e32" class="small">Podman 또는 Docker</text>
+<text x="548" y="288" style="fill:#081e32" class="small">앱 포트 기본 4080</text>
+<rect x="905" y="210" width="300" height="90" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="923" y="239" class="label">전용 PostgreSQL 17</text>
+<text x="923" y="265" class="small">컨테이너 내부 TCP 5432</text>
+<text x="923" y="288" class="small">호스트 DB 포트 비공개</text>
+<polyline points="235,255 280,255" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<polyline points="485,255 530,255" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<polyline points="820,255 905,255" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="242" y="204" class="small">443</text>
+<text x="828" y="204" class="small">내부망</text>
+<rect x="530" y="365" width="290" height="100" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="548" y="394" class="label">기존 OpenStack API</text>
+<text x="548" y="420" class="small">Keystone · Nova · Glance · Neutron</text>
+<text x="548" y="443" class="small">선택 서비스 · Heat, Cinder</text>
+<rect x="905" y="365" width="300" height="100" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="923" y="394" class="label">OpenStack의 사용자 자원</text>
+<text x="923" y="420" class="small">VM · 선택 컨테이너/K8s</text>
+<text x="923" y="443" class="small">이미지·네트워크·스토리지</text>
+<polyline points="675,300 675,365" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="687" y="340" class="small">서비스 카탈로그 · TLS</text>
+<polyline points="820,414 905,414" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="827" y="396" class="small">자원 제어</text>
+<polyline points="790,300 857,330 1055,330 1055,365" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
+<text x="916" y="322" class="small">SSH / 콘솔 프록시</text>
+<rect x="55" y="352" width="430" height="115" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="73" y="381" class="label">데이터 보존 경계</text>
+<text x="73" y="407" class="small">전용 DB 볼륨 + 앱 파일 볼륨 + 설정/키</text>
+<text x="73" y="430" class="small">DB 덤프 · 앱 파일 · 키/설정을 함께 복구</text>
+<text x="73" y="453" class="small">VM 일반 트래픽은 포털을 경유하지 않음</text>
+<rect x="32" y="537" width="1216" height="480" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="55" y="572" class="label" style="fill:#ffce26">02  물리 스위치·논리망 역할</text>
+<rect x="55" y="595" width="275" height="95" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="73" y="624" class="label">외부 라우터 / 방화벽</text>
+<text x="73" y="650" class="small">사용자 공개 HTTPS · 정책/ACL</text>
+<text x="73" y="673" class="small">provider 외부 경로는 별도 설계</text>
+<rect x="380" y="595" width="825" height="95" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="398" y="624" class="label">서로 다른 논리망 · 아래 스위치 박스는 동일 VLAN을 뜻하지 않습니다</text>
+<text x="398" y="650" class="small">MGMT/API  |  OVERLAY  |  STORAGE  |  EXTERNAL / PROVIDER</text>
+<text x="398" y="673" class="small">VLAN·CIDR·NIC·physnet·MTU는 설치자가 실제 환경에 맞게 지정</text>
+<rect x="55" y="730" width="1150" height="65" rx="14" fill="#ffcf30" stroke="#34485b"/>
+<text x="73" y="759" style="fill:#081e32" class="label">관리형 스위치 / ToR 역할 (운영 HA는 별도 설계)</text>
+<text x="73" y="785" style="fill:#081e32" class="small">허용 VLAN trunk · 접근 제어 · 전체 경로 MTU · 물리 포트/NIC 매핑</text>
+<polyline points="190,690 190,730" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<rect x="55" y="850" width="265" height="110" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="73" y="879" class="label">포털 Linux 서버 / VM</text>
+<text x="73" y="905" class="small">MGMT/API 접근</text>
+<text x="73" y="928" class="small">필요한 VM SSH·콘솔 경로</text>
+<text x="73" y="951" class="small">단일 NIC 또는 VLAN 구성</text>
+<rect x="350" y="850" width="265" height="110" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="368" y="879" class="label">Controller / Network 역할</text>
+<text x="368" y="905" class="small">MGMT/API + 외부 경로*</text>
+<text x="368" y="928" class="small">Neutron 게이트웨이 역할</text>
+<text x="368" y="951" class="small">실제 백엔드에 따라 분리</text>
+<rect x="645" y="850" width="265" height="110" rx="14" fill="#122a43" stroke="#34485b"/>
+<text x="663" y="879" class="label">Compute 역할</text>
+<text x="663" y="905" class="small">MGMT + OVERLAY</text>
+<text x="663" y="928" class="small">선택 STORAGE / PROVIDER*</text>
+<text x="663" y="951" class="small">가상 머신 실행</text>
+<rect x="940" y="850" width="265" height="110" rx="14" fill="#122a43" stroke="#34485b" stroke-dasharray="6 4"/>
+<text x="958" y="879" class="label">선택 Storage 역할</text>
+<text x="958" y="905" class="small">STORAGE + 관리 경로</text>
+<text x="958" y="928" class="small">Cinder / Ceph 등</text>
+<text x="958" y="951" class="small">기존 백엔드 활용 가능</text>
+<polyline points="187,795 187,850" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<polyline points="482,795 482,850" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<polyline points="777,795 777,850" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<polyline points="1072,795 1072,850" fill="none" stroke="#ffce26" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="55" y="992" class="small">* provider 방식에 따라 Compute 직접 연결 또는 별도 게이트웨이를 사용합니다. 스위치 VLAN trunk/ACL을 설계에 맞춥니다.</text>
+<text x="55" y="1045" class="body">현재 인스톨러: 포털 + 전용 DB 구성만 수행 · OS / 스위치 / OpenStack 설치는 별도</text>
+<text x="55" y="1073" class="small">제안: 공식 OS → 엔진 → 검증된 앱/DB 이미지 → 첫 부팅 고유 키·클라우드 연결 설정</text>
+</svg>
